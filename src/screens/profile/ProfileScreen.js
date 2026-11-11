@@ -498,7 +498,7 @@ const ProfileScreen = ({ navigation }) => {
         </TouchableOpacity>
 
         {/* App Version */}
-        <Text style={[styles.appVersion, { color: palette.textMuted }]}>MASTERSPORT v1.0.6</Text>
+        <Text style={[styles.appVersion, { color: palette.textMuted }]}>MASTERSPORT v1.0.7</Text>
       </ScrollView>
 
       {/* Logout Confirmation Modal */}
