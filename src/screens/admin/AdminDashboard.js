@@ -58,10 +58,11 @@ const AdminDashboard = ({ navigation }) => {
         leagueService.getAllLeagues(),
         teamService.getAllTeams(),
         matchService.getMatches(),
-        userService.getAllUsers().catch(() => ({ data: { users: [] } })),
+        userService.getAllUsers({ page: 1, limit: 500 }).catch(() => ({ data: { users: [], pagination: { total: 0 } } })),
       ]);
 
       const usersList = users.data?.users || [];
+      const totalUsers = users.data?.pagination?.total ?? usersList.length;
       const activeUsers = usersList.filter((u) => u.is_active !== false && u.status !== 'inactive' && u.status !== 'banned').length;
       const liveMatches = (matches.data?.matches || []).filter((m) => m.status === 'live' || m.status === 'in_progress').length;
 
@@ -71,7 +72,7 @@ const AdminDashboard = ({ navigation }) => {
         totalLeagues: leagues.data?.leagues?.length || 0,
         totalTeams: teams.data?.teams?.length || 0,
         totalMatches: matches.data?.matches?.length || 0,
-        totalUsers: usersList.length,
+        totalUsers,
         activeUsers,
         liveMatches,
       }));
@@ -145,6 +146,12 @@ const AdminDashboard = ({ navigation }) => {
       icon: 'flag',
       route: 'F1EventManagement',
       color: '#ef4444',
+    },
+    {
+      title: '1 opción',
+      icon: 'git-compare',
+      route: 'PickEventManagement',
+      color: '#38bdf8',
     },
     {
       title: 'Puntos',

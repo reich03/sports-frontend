@@ -58,6 +58,9 @@ import F1EventsListScreen from '../screens/f1/F1EventsListScreen';
 import F1PredictionScreen from '../screens/f1/F1PredictionScreen';
 import F1ResultsScreen from '../screens/f1/F1ResultsScreen';
 import F1EventJoinScreen from '../screens/f1/F1EventJoinScreen';
+import PickEventsListScreen from '../screens/pick/PickEventsListScreen';
+import PickEventHomeScreen from '../screens/pick/PickEventHomeScreen';
+import PickEventManagement from '../screens/admin/PickEventManagement';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -318,6 +321,9 @@ const MainStack = () => {
       <Stack.Screen name="F1EventJoin" component={F1EventJoinScreen} options={{ headerShown: false }} />
       <Stack.Screen name="F1Prediction" component={F1PredictionScreen} options={{ headerShown: false }} />
       <Stack.Screen name="F1Results" component={F1ResultsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PickEventsList" component={PickEventsListScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PickEventHome" component={PickEventHomeScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="PickEventManagement" component={PickEventManagement} options={{ headerShown: false }} />
       <Stack.Screen 
         name="SportManagement" 
         component={SportManagement}

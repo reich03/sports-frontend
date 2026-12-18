@@ -38,7 +38,7 @@ const HomeScreen = ({ navigation }) => {
 
   // Entry animations — each section slides up + fades in with stagger
   const sections = useRef(
-    Array.from({ length: 6 }, () => ({
+    Array.from({ length: 7 }, () => ({
       opacity: new Animated.Value(0),
       translateY: new Animated.Value(24),
     }))
@@ -302,7 +302,7 @@ const HomeScreen = ({ navigation }) => {
             <View style={styles.mundialOverlay}>
               <View style={styles.mundialContent}>
                 <View style={styles.mundialText}>
-                  <Text style={styles.mundialTitle}>Torneos / Pollas</Text>
+                  <Text style={styles.mundialTitle}>Fútbol Master</Text>
                   <Text style={styles.mundialSub}>Predice marcadores y compite</Text>
                 </View>
                 <View style={styles.mundialBadge}>
@@ -346,6 +346,39 @@ const HomeScreen = ({ navigation }) => {
               <View style={styles.f1Flags}>
                 <Ionicons name="flag" size={16} color="#fff" style={{ marginRight: 6 }} />
                 <Text style={styles.f1FlagText}>Grandes Premios · Predicciones</Text>
+                <Ionicons name="chevron-forward" size={18} color="#fff" style={{ marginLeft: 6 }} />
+              </View>
+            </View>
+          </ImageBackground>
+        </TouchableOpacity>
+        </Animated.View>
+
+        {/* ─── Banner Eventos de una sola opción ─── */}
+        <Animated.View style={sectionStyle(3)}>
+        <TouchableOpacity
+          style={styles.f1Banner}
+          onPress={() => navigation.navigate('PickEventsList')}
+          activeOpacity={0.88}
+        >
+          <ImageBackground
+            source={require('../../../assets/fondo_torneos.png')}
+            style={styles.f1ImageBg}
+            imageStyle={{ borderRadius: 16 }}
+            resizeMode="cover"
+          >
+            <View style={styles.f1Overlay}>
+              <View style={styles.f1Content}>
+                <View style={styles.f1Text}>
+                  <Text style={styles.f1Title}>Eventos de una sola opción</Text>
+                  <Text style={styles.f1Sub}>Elige quién gana · 2 pts por acierto</Text>
+                </View>
+                <View style={styles.f1Badge}>
+                  <Text style={styles.f1BadgeText}>¡NUEVO!</Text>
+                </View>
+              </View>
+              <View style={styles.f1Flags}>
+                <Ionicons name="trophy-outline" size={16} color="#fff" style={{ marginRight: 6 }} />
+                <Text style={styles.f1FlagText}>Básquet · Béisbol · Fútbol y más</Text>
                 <Ionicons name="chevron-forward" size={18} color="#fff" style={{ marginLeft: 6 }} />
               </View>
             </View>

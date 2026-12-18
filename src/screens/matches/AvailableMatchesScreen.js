@@ -20,7 +20,7 @@ import { matchService } from '../../services';
 import { BASE_URL } from '../../constants/config';
 import { useTheme } from '../../context/ThemeContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
-import { arePredictionsClosed } from '../../utils/predictions';
+import { arePredictionsClosed, sortMatchesForPlay } from '../../utils/predictions';
 
 const PAGE_SIZE = 10;
 
@@ -191,8 +191,8 @@ const AvailableMatchesScreen = ({ navigation }) => {
 
   const filteredMatches = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return matches
-      .filter((m) => {
+    return sortMatchesForPlay(
+      matches.filter((m) => {
         if (selectedSportId && m.sport_id !== selectedSportId && m.sport?.id !== selectedSportId) {
           return false;
         }
@@ -206,7 +206,7 @@ const AvailableMatchesScreen = ({ navigation }) => {
         const round = (m.roundInfo?.name || '').toLowerCase();
         return home.includes(q) || away.includes(q) || league.includes(q) || round.includes(q);
       })
-      .sort((a, b) => new Date(a.match_date) - new Date(b.match_date));
+    );
   }, [matches, selectedSportId, selectedLeagueId, searchQuery]);
 
   const totalPages = Math.max(1, Math.ceil(filteredMatches.length / PAGE_SIZE));

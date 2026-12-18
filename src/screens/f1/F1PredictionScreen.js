@@ -85,6 +85,11 @@ export default function F1PredictionScreen({ navigation, route }) {
   const footerHeight = 72 + insets.bottom;
 
   const buildEmptyPositions = (size) => Array.from({ length: size }, () => null);
+  const padPositions = (arr, size) => {
+    const next = Array.isArray(arr) ? [...arr] : [];
+    while (next.length < size) next.push(null);
+    return next.slice(0, size);
+  };
 
   const validateLocalPrediction = useCallback(() => {
     const allowed = new Set(grid.map((d) => d.id));
@@ -130,7 +135,7 @@ export default function F1PredictionScreen({ navigation, route }) {
       const size = ev?.grid_size || 20;
       const pred = myPredRes.data?.prediction;
       if (pred && Array.isArray(pred.positions) && pred.positions.length > 0) {
-        setPositions(pred.positions);
+        setPositions(padPositions(pred.positions, size));
         setPole(pred.pole_driver_id || '');
         setFastestLap(pred.fastest_lap_driver_id || '');
         setDotd(pred.driver_of_the_day_id || '');
@@ -200,6 +205,19 @@ export default function F1PredictionScreen({ navigation, route }) {
     setPositions(data.map((it) => it.driverId));
   };
 
+  const movePosition = (index, direction) => {
+    if (raceLocked) return;
+    setPositions((prev) => {
+      const next = padPositions(prev, gridSize);
+      const target = index + direction;
+      if (target < 0 || target >= next.length) return next;
+      const tmp = next[index];
+      next[index] = next[target];
+      next[target] = tmp;
+      return next;
+    });
+  };
+
   const handleSave = async () => {
     if (!event) return;
     if (isRaceClosed(event)) {
@@ -223,7 +241,7 @@ export default function F1PredictionScreen({ navigation, route }) {
       showStatus(
         'success',
         '¡Predicción guardada!',
-        'Tu predicción se ha guardado correctamente. Puedes revisarla en el resumen.',
+        'Tu predicción se ha guardado. Puedes modificarla hasta la hora de cierre del evento.',
         () => setTab('summary'),
       );
     } catch (err) {
@@ -277,7 +295,14 @@ export default function F1PredictionScreen({ navigation, route }) {
                 )}
               </View>
               {!raceLocked && (
-                <Ionicons name="reorder-three" size={16} color={C.textSecondary} />
+                <View style={styles.moveBtns}>
+                  <TouchableOpacity onPress={() => movePosition(item.idx, -1)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                    <Ionicons name="chevron-up" size={14} color={C.textSecondary} />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => movePosition(item.idx, 1)} hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
+                    <Ionicons name="chevron-down" size={14} color={C.textSecondary} />
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           ) : isPodium ? (
@@ -549,7 +574,7 @@ export default function F1PredictionScreen({ navigation, route }) {
             <Text style={styles.colSub}>Toca + para asignarlo a la siguiente posición libre</Text>
             <ScrollView
               style={styles.colScroll}
-              contentContainerStyle={{ paddingBottom: 16 }}
+              contentContainerStyle={{ paddingBottom: footerHeight + 24 }}
               showsVerticalScrollIndicator
               nestedScrollEnabled
             >
@@ -560,6 +585,24 @@ export default function F1PredictionScreen({ navigation, route }) {
                 </View>
               ) : (
                 availableList.map((item) => renderAvailableDriver({ item }))
+              )}
+              {grid.filter((d) => positions.includes(d.id)).length > 0 && (
+                <View style={{ marginTop: 8 }}>
+                  <Text style={styles.colSub}>Ya asignados</Text>
+                  {grid.filter((d) => positions.includes(d.id)).map((item) => (
+                    <View key={`used-${item.id}`} style={[styles.availDriver, { opacity: 0.55 }]}>
+                      <View style={styles.availLeft}>
+                        <Text style={styles.availOrder}>#{item.number ?? '-'}</Text>
+                        <DriverAvatar driver={item} size={38} />
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.availName} numberOfLines={1}>{item.short_name || item.name}</Text>
+                          <Text style={styles.availTeam} numberOfLines={1}>{item.team?.name || 'Sin escudería'}</Text>
+                        </View>
+                      </View>
+                      <Ionicons name="checkmark-circle" size={18} color={C.primary} />
+                    </View>
+                  ))}
+                </View>
               )}
             </ScrollView>
           </View>
@@ -575,13 +618,13 @@ export default function F1PredictionScreen({ navigation, route }) {
               renderItem={renderPositionItem}
               onDragEnd={handleReorderPositions}
               activationDistance={8}
-              contentContainerStyle={{ paddingBottom: 16 }}
+              contentContainerStyle={{ paddingBottom: footerHeight + 24 }}
               showsVerticalScrollIndicator
             />
           </View>
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 120 }} showsVerticalScrollIndicator>
           {/* Podio */}
           <Text style={styles.sectionTitle}>Podio predicho</Text>
           <View style={styles.podiumRow}>
@@ -631,8 +674,13 @@ export default function F1PredictionScreen({ navigation, route }) {
 
           {/* Listado completo predicho */}
           <Text style={[styles.sectionTitle, { marginTop: 22 }]}>Parrilla completa</Text>
+          {!raceLocked && (
+            <Text style={{ color: C.textSecondary, fontSize: 12, marginBottom: 8 }}>
+              Puedes reordenar y volver a Elegir Pilotos para modificar hasta {formatDate(event.event_date)} · {formatTime(event.event_date)}.
+            </Text>
+          )}
           <View style={{ marginTop: 8 }}>
-            {positions.map((driverId, idx) => {
+            {padPositions(positions, gridSize).map((driverId, idx) => {
               const d = driverId ? driversById[driverId] : null;
               const isPodium = idx < 3;
               return (
@@ -647,10 +695,27 @@ export default function F1PredictionScreen({ navigation, route }) {
                   ) : (
                     <Text style={{ color: C.textSecondary, fontStyle: 'italic', flex: 1, marginLeft: 8 }}>Sin piloto</Text>
                   )}
+                  {!raceLocked && (
+                    <View style={styles.moveBtns}>
+                      <TouchableOpacity onPress={() => movePosition(idx, -1)}>
+                        <Ionicons name="chevron-up" size={16} color={C.primary} />
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => movePosition(idx, 1)}>
+                        <Ionicons name="chevron-down" size={16} color={C.primary} />
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
               );
             })}
           </View>
+          {!raceLocked && (
+            <TouchableOpacity style={[styles.mentionRow, { marginTop: 12 }]} onPress={() => setTab('picks')}>
+              <Ionicons name="create-outline" size={18} color={C.primary} />
+              <Text style={{ color: C.primary, fontWeight: '700', flex: 1 }}>Modificar predicción</Text>
+              <Ionicons name="chevron-forward" size={18} color={C.primary} />
+            </TouchableOpacity>
+          )}
         </ScrollView>
       )}
 
@@ -658,7 +723,7 @@ export default function F1PredictionScreen({ navigation, route }) {
       {!raceLocked && (
         <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.footerLabel}>{usedCount}/{gridSize} pilotos · {tab === 'summary' ? 'Confirma tu predicción' : 'Elige y ordena'}</Text>
+            <Text style={styles.footerLabel}>{usedCount}/{gridSize} pilotos · puedes editar hasta el cierre</Text>
           </View>
           <TouchableOpacity style={[styles.saveBtn, saving && { opacity: 0.6 }]} onPress={handleSave} disabled={saving}>
             {saving ? <ActivityIndicator color={C.onAccent} /> : (
@@ -768,6 +833,7 @@ const createStyles = (C) => StyleSheet.create({
   posDriverMeta: { color: C.textSecondary, fontSize: 10, marginTop: 1 },
   posPlaceholder: { color: C.textSecondary, fontSize: 11, flex: 1 },
   posPlaceholderPodium: { color: C.primary, fontSize: 10, fontWeight: '800', letterSpacing: 0.5, flex: 1 },
+  moveBtns: { alignItems: 'center', justifyContent: 'center', gap: 2 },
 
   avatar: { backgroundColor: `${C.primary}22`, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
 

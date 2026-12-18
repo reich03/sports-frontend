@@ -21,8 +21,10 @@ import StatusModal from '../../components/StatusModal';
 import CONFIG, { BASE_URL } from '../../constants/config';
 
 const UserManagement = ({ navigation }) => {
+    const USERS_PAGE_SIZE = 20;
     const [users, setUsers] = useState([]);
     const [filteredUsers, setFilteredUsers] = useState([]);
+    const [currentPage, setCurrentPage] = useState(1);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
@@ -81,9 +83,15 @@ const UserManagement = ({ navigation }) => {
         try {
             setLoading(true);
             console.log('📋 Fetching all users...');
-            const response = await userService.getAllUsers();
-            const userData = response.data.users;
-            console.log(`✅ Users fetched: ${JSON.stringify(userData)}`);
+            let page = 1;
+            let pages = 1;
+            let userData = [];
+            do {
+                const response = await userService.getAllUsers({ page, limit: 100 });
+                userData = userData.concat(response.data.users || []);
+                pages = response.data.pagination?.pages || 1;
+                page += 1;
+            } while (page <= pages);
             console.log('✅ Users fetched:', userData.length);
 
             setUsers(userData);
@@ -145,7 +153,15 @@ const UserManagement = ({ navigation }) => {
         }
 
         setFilteredUsers(filtered);
+        setCurrentPage(1);
     };
+
+    const totalUserPages = Math.max(1, Math.ceil(filteredUsers.length / USERS_PAGE_SIZE));
+    const safeUserPage = Math.min(currentPage, totalUserPages);
+    const paginatedUsers = filteredUsers.slice(
+        (safeUserPage - 1) * USERS_PAGE_SIZE,
+        safeUserPage * USERS_PAGE_SIZE
+    );
 
     const handleCreateUser = async () => {
         try {
@@ -631,16 +647,32 @@ const UserManagement = ({ navigation }) => {
                             </Text>
                         </View>
                     ) : (
-                        filteredUsers.map((user) => renderUserItem(user))
+                        paginatedUsers.map((user) => renderUserItem(user))
                     )}
                 </View>
 
-                {/* Load More Button */}
                 {filteredUsers.length > 0 && (
-                    <TouchableOpacity style={styles.loadMoreButton}>
-                        <Text style={styles.loadMoreText}>Cargar Más Usuarios</Text>
-                        <Ionicons name="chevron-down" size={20} color={COLORS.primary} />
-                    </TouchableOpacity>
+                    <View style={styles.paginationRow}>
+                        <TouchableOpacity
+                            style={[styles.pageBtn, safeUserPage <= 1 && styles.pageBtnDisabled]}
+                            disabled={safeUserPage <= 1}
+                            onPress={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        >
+                            <Ionicons name="chevron-back" size={18} color={COLORS.primary} />
+                            <Text style={styles.pageBtnText}>Anterior</Text>
+                        </TouchableOpacity>
+                        <Text style={styles.pageInfo}>
+                            {safeUserPage} / {totalUserPages} · {filteredUsers.length} usuarios
+                        </Text>
+                        <TouchableOpacity
+                            style={[styles.pageBtn, safeUserPage >= totalUserPages && styles.pageBtnDisabled]}
+                            disabled={safeUserPage >= totalUserPages}
+                            onPress={() => setCurrentPage((p) => Math.min(totalUserPages, p + 1))}
+                        >
+                            <Text style={styles.pageBtnText}>Siguiente</Text>
+                            <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
+                        </TouchableOpacity>
+                    </View>
                 )}
             </ScrollView>
 
@@ -1495,6 +1527,38 @@ const styles = StyleSheet.create({
         marginTop: 16,
         fontSize: 16,
         color: COLORS.textSecondary,
+    },
+    paginationRow: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 16,
+        paddingVertical: 12,
+        gap: 8,
+    },
+    pageBtn: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        paddingHorizontal: 10,
+        paddingVertical: 8,
+        borderRadius: 10,
+        backgroundColor: 'rgba(32, 38, 47, 0.8)',
+    },
+    pageBtnDisabled: {
+        opacity: 0.4,
+    },
+    pageBtnText: {
+        color: COLORS.primary,
+        fontWeight: '700',
+        fontSize: 12,
+    },
+    pageInfo: {
+        color: COLORS.textSecondary,
+        fontSize: 12,
+        fontWeight: '600',
+        flex: 1,
+        textAlign: 'center',
     },
     loadMoreButton: {
         flexDirection: 'row',

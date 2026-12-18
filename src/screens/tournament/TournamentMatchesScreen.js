@@ -9,7 +9,7 @@ import tournamentService from '../../services/tournament.service';
 import { useTheme } from '../../context/ThemeContext';
 import { useThemeColors } from '../../hooks/useThemeColors';
 import { BASE_URL } from '../../constants/config';
-import { arePredictionsClosed, PREDICTIONS_CLOSED_MESSAGE } from '../../utils/predictions';
+import { arePredictionsClosed, PREDICTIONS_CLOSED_MESSAGE, sortMatchesForPlay } from '../../utils/predictions';
 
 const getTeamLogo = (team) => {
   if (!team?.logo) return null;
@@ -307,7 +307,7 @@ export default function TournamentMatchesScreen({ navigation, route }) {
       });
       let data = res.data.data || [];
       if (filter === 'upcoming') {
-        data = data.filter(m => m.status === 'scheduled' || m.status === 'live');
+        data = sortMatchesForPlay(data);
       } else if (filter === 'finished') {
         data = data.filter(m => m.status === 'finished');
       }
@@ -477,7 +477,7 @@ export default function TournamentMatchesScreen({ navigation, route }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={C.accent} />}
           contentContainerStyle={{ padding: 12, paddingBottom: insets.bottom + 24 }}
           renderItem={({ item }) => (
-            <MatchCard match={item} onPredict={handlePredict} isPast={isPast} styles={styles} C={C} />
+            <MatchCard match={item} onPredict={handlePredict} isPast={isPast || item.status === 'finished'} styles={styles} C={C} />
           )}
         />
       )}

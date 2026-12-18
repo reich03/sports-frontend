@@ -292,7 +292,7 @@ export default function TournamentListScreen({ navigation }) {
             </View>
             <View style={styles.heroTextBlock}>
               <Text style={styles.heroTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>
-                Torneos / Pollas
+                Fútbol Master
               </Text>
               <Text style={styles.heroSub}>
                 Compite en grupos privados o públicos

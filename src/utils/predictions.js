@@ -20,3 +20,23 @@ export const arePredictionsClosed = (match) => {
 
 export const PREDICTIONS_CLOSED_MESSAGE =
   'Ya no puedes crear ni editar predicciones: el partido ya empezó o está por empezar.';
+
+/**
+ * Orden de juego: primero partidos por jugar sin predicción,
+ * luego por jugar ya predichos, y al final los ya jugados con resultado.
+ */
+export const sortMatchesForPlay = (matches = []) => {
+  const priority = (match) => {
+    const finished = match.status === 'finished' || match.status === 'cancelled';
+    const predicted = !!(match.user_prediction || match.userPrediction);
+    if (!finished && !predicted) return 0;
+    if (!finished && predicted) return 1;
+    return 2;
+  };
+
+  return [...matches].sort((a, b) => {
+    const diff = priority(a) - priority(b);
+    if (diff !== 0) return diff;
+    return new Date(a.match_date) - new Date(b.match_date);
+  });
+};

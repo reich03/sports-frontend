@@ -171,6 +171,21 @@ const TournamentManagement = ({ navigation }) => {
     }
   };
 
+  const handlePodiumToggle = async (tournament, updates) => {
+    try {
+      await tournamentService.updateTournament(tournament.id, updates);
+      await loadData();
+      setSelected((prev) => (prev?.id === tournament.id ? { ...prev, ...updates } : prev));
+    } catch (err) {
+      setStatusModal({
+        visible: true,
+        type: 'error',
+        title: 'Error',
+        message: err.response?.data?.message || 'No se pudo actualizar el podio',
+      });
+    }
+  };
+
   const handleStatusChange = async (tournament, newStatus) => {
     try {
       await tournamentService.updateStatus(tournament.id, { status: newStatus });
@@ -375,6 +390,33 @@ const TournamentManagement = ({ navigation }) => {
                     Puntos podio: {selected.champion_points}/{selected.runner_up_points}/{selected.third_place_points}
                   </Text>
                 )}
+              </View>
+
+              <View style={styles.detailSection}>
+                <Text style={styles.detailLabel}>Podio (campeón, subcampeón, 3.º)</Text>
+                <View style={styles.switchRow}>
+                  <Text style={styles.fieldLabel}>Habilitar menciones de podio</Text>
+                  <Switch
+                    value={!!selected?.special_predictions_enabled}
+                    onValueChange={(v) => handlePodiumToggle(selected, { special_predictions_enabled: v })}
+                    trackColor={{ true: COLORS.primary }}
+                  />
+                </View>
+                {selected?.special_predictions_enabled ? (
+                  <View style={styles.switchRow}>
+                    <Text style={styles.fieldLabel}>Bloquear cambios de podio</Text>
+                    <Switch
+                      value={!!selected?.special_predictions_locked}
+                      onValueChange={(v) => handlePodiumToggle(selected, { special_predictions_locked: v })}
+                      trackColor={{ true: COLORS.primary }}
+                    />
+                  </View>
+                ) : null}
+                <Text style={styles.detailItem}>
+                  {selected?.special_predictions_locked
+                    ? 'Los usuarios ya no pueden modificar el podio.'
+                    : 'Los usuarios pueden editar el podio hasta que lo bloquees.'}
+                </Text>
               </View>
 
               <TouchableOpacity
